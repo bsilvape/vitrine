@@ -1,0 +1,298 @@
+================================================================================
+VITRINE ONLINE - PURE PHP MARKETPLACE
+Core Files Created for Hostinger Shared Hosting
+================================================================================
+
+PROJECT STRUCTURE:
+vitrine/
+├── config.php                    [CORE] Database, environment, global settings
+├── index.php                     [CORE] Main router - handles all requests
+├── .htaccess                     [CORE] URL rewriting & security headers
+├── setup.php                     [UTILITY] Diagnostic and initial setup tool
+│
+├── includes/                     [CORE MODULES]
+│   ├── db.php                    PDO singleton for database connections
+│   ├── auth.php                  Login, register, user validation, roles
+│   └── functions.php             70+ helper functions (cart, formatting, uploads, CSRF)
+│
+├── templates/                    [UI]
+│   ├── header.php                Navbar, flash messages, ~200 lines modern CSS
+│   └── footer.php                Footer, scripts, CEP auto-fill
+│
+├── pages/                        [VIEWS]
+│   ├── home.php                  Homepage with categories
+│   ├── login.php                 User login form
+│   ├── registro.php              User registration form
+│   ├── produtos.php              Product listing/catalog
+│   ├── produto-detalhe.php       Single product detail page
+│   ├── loja.php                  Vendor/store page
+│   ├── carrinho.php              Shopping cart management
+│   ├── checkout.php              Order creation & payment methods
+│   ├── 404.php                   Error page
+│   │
+│   ├── cliente/                  [CUSTOMER AREA]
+│   │   ├── pedidos.php           Order history
+│   │   ├── favoritos.php         Wishlist
+│   │   └── perfil.php            User profile
+│   │
+│   ├── admin/                    [ADMIN PANEL]
+│   │   └── dashboard.php         Admin dashboard with stats
+│   │
+│   └── loja-admin/               [STORE ADMIN PANEL]
+│       └── dashboard.php         Store admin dashboard
+│
+├── uploads/                      [DIRECTORY] Product images
+└── logs/                         [DIRECTORY] Error logging
+
+================================================================================
+CORE MODULES DESCRIPTION
+================================================================================
+
+1. config.php
+   - Database credentials (DB_HOST, DB_NAME, DB_USER, DB_PASS)
+   - Site URL configuration
+   - Timezone (America/Sao_Paulo)
+   - Session configuration
+   - Error logging to logs/error.log
+
+2. index.php (ROUTER)
+   Routes implemented:
+   - Public: home, login, registro, logout, produtos, produto/{id}, loja/{id}, carrinho, checkout, api/cep
+   - Protected: cliente/*, admin/*, loja-admin/*
+   - Handler for POST actions (add cart, remove cart, toggle favorite)
+   - CSRF verification on all POST requests
+   - Graceful 404 handling
+
+3. includes/db.php
+   - getDB() function returns PDO singleton
+   - UTF8MB4 charset support
+   - Exception handling with error logging
+   - Prepared statements mode enabled
+
+4. includes/auth.php (70+ lines)
+   Functions:
+   - login($email, $senha) - Authenticate user
+   - logout() - Destroy session and redirect
+   - register($nome, $email, $senha, ...) - Create new user account
+   - isLoggedIn() - Check authentication state
+   - currentUser() - Get user array (id, nome, email, role, loja_id)
+   - requireLogin() - Block unauthorized access
+   - requireRole($role) - Role-based access control
+   - requireRoles($roles) - Multiple role validation
+   - isAdmin(), isLojaAdmin(), isCliente() - Role helpers
+   
+   Session variables set:
+   - user_id, user_name (from 'nome' column), user_email, user_role, user_loja_id
+
+5. includes/functions.php (400+ lines)
+   Categories:
+   
+   a) FORMATTING
+      - formatMoney($val) → 'R$ 1.234,56'
+      - formatDate($d) → 'd/m/Y'
+      - formatDateTime($d) → 'd/m/Y H:i'
+      - statusBadge($status) → Bootstrap HTML badge
+   
+   b) SECURITY
+      - csrfToken() - Generate/retrieve token
+      - csrfField() - HTML hidden input
+      - verifyCsrf() - Validate token
+      - e($str) - HTML escape (htmlspecialchars)
+   
+   c) SESSION/FLASH
+      - setFlash($type, $msg) - Set alert message
+      - getFlash() - Retrieve and clear message
+   
+   d) SHOPPING CART (Session-based)
+      - getCart() - Get all items
+      - addToCart($id, $qty) - Add with quantity
+      - removeFromCart($id) - Remove item
+      - updateCartQty($id, $qty) - Change quantity
+      - clearCart() - Empty cart
+      - cartTotal() - Get sum price
+      - cartCount() - Get item count
+   
+   e) FILE HANDLING
+      - uploadImage($file) - Save to uploads/, returns URL
+        Validates: file size (5MB), extension, MIME type
+   
+   f) NAVIGATION
+      - redirect($path) - Header-based redirect
+      - old($field, $default) - Repopulate form values
+      - slugify($str) - Generate URL-safe slugs
+
+6. templates/header.php (300+ lines)
+   Features:
+   - Responsive sticky navbar
+   - User dropdown menu with avatar initial
+   - Cart icon with badge count
+   - Admin/Store admin quick links
+   - Flash message display with auto-dismiss
+   - Bootstrap 5.3.3 + Bootstrap Icons 1.11.3
+   - Google Fonts (Inter 300-700)
+   - Custom CSS (200+ lines):
+     * Color scheme: #4F46E5 indigo/purple gradient
+     * Card hover effects with shadow
+     * Button gradients
+     * Form focus states
+     * Alert animations
+     * Avatar circles
+     * Professional typography
+     * Mobile-first responsive design
+
+7. templates/footer.php (100+ lines)
+   Features:
+   - Dark gradient background
+   - Company/marketplace info
+   - Quick links
+   - Contact information
+   - Bootstrap JS CDN
+   - CEP auto-fill script using viacep.com.br API
+   - Flash message auto-dismiss (5 seconds)
+   - Support for $extraJs variable
+
+8. setup.php (Diagnostic Tool)
+   Tests & Actions:
+   - Database connection validation
+   - Table row counts for all 11 tables
+   - Directory creation (uploads, logs)
+   - File permission checking
+   - Test user password updates:
+     * admin@vitrine.com → admin123
+     * tech@vitrine.com → loja123
+     * moda@vitrine.com → loja123
+   - Beautiful Bootstrap UI for results
+   - Next steps guidance
+
+================================================================================
+DATABASE SCHEMA (PRODUCTION)
+================================================================================
+
+Column Names MUST MATCH EXACTLY:
+
+users:
+  id, nome (NOT 'name'), email, password, telefone, endereco, cidade, estado, 
+  cep, role, ativo, loja_id, remember_token, created_at, updated_at
+
+lojas:
+  id, nome, slug, descricao, logo_url, banner_url, telefone, email, cep,
+  endereco, bairro, cidade, estado, pix_tipo, pix_chave, pix_nome_titular,
+  mercado_pago_token, mercado_pago_public_key, pagseguro_email, pagseguro_token,
+  aceita_pix, aceita_cartao, aceita_boleto, ativo (NOT 'ativa'), created_at, updated_at
+
+produtos:
+  id, nome, descricao, preco, preco_promocional, estoque, imagem_url, ativo,
+  destaque, categoria_id, loja_id, created_at, updated_at
+
+pedidos:
+  id, user_id, loja_id, status, valor_total (NOT 'total'), forma_pagamento,
+  endereco_entrega, observacao, cupom_codigo, desconto, created_at, updated_at
+
+item_pedidos:
+  id, pedido_id, produto_id, quantidade, preco_unitario, created_at
+
+avaliacoes:
+  id, user_id, produto_id, nota (1-5), comentario, created_at
+
+cupons:
+  id, loja_id, codigo, desconto_percent, ativo, validade, created_at
+
+favoritos:
+  id, user_id, produto_id, created_at
+
+categorias:
+  id, nome, icone (bootstrap icon class)
+
+plataforma_configs: (SINGLE ROW table)
+  id, nome_plataforma, email_contato, telefone, cep, endereco, bairro,
+  cidade, estado, pix_tipo, pix_chave, pix_nome_titular, mercado_pago_token,
+  mercado_pago_public_key, pagseguro_email, pagseguro_token, aceita_pix,
+  aceita_cartao, aceita_boleto, taxa_comissao, created_at, updated_at
+
+mensagens:
+  id, remetente_id, destinatario_id, loja_id, assunto, conteudo, lida, created_at
+
+================================================================================
+KEY IMPLEMENTATIONS
+================================================================================
+
+1. SECURITY
+   ✓ CSRF protection on all POST forms
+   ✓ Password hashing with PASSWORD_BCRYPT
+   ✓ HTML output escaping via e() function
+   ✓ Prepared statements for all DB queries
+   ✓ Session management with PHP session
+   ✓ .htaccess security headers (X-Content-Type-Options, X-Frame-Options, XSS-Protection)
+
+2. SHOPPING CART
+   ✓ Session-based persistence
+   ✓ Cart items structure: produto_id, nome, preco, imagem_url, loja_id, quantidade
+   ✓ Automatic cleanup after checkout
+   ✓ Quantity validation (1+)
+   ✓ Product stock check before purchase
+
+3. AUTHENTICATION
+   ✓ Email/password login
+   ✓ User registration with validation
+   ✓ Role-based access control (ADMIN, LOJA_ADMIN, CLIENTE)
+   ✓ Session-based tracking
+   ✓ Logout with session destruction
+
+4. ROUTING
+   ✓ Clean URL rewriting via .htaccess
+   ✓ Query string route parameter: ?route=
+   ✓ Dynamic route parameters: produto/{id}, loja/{id}
+   ✓ POST handler prioritization before headers
+   ✓ Graceful 404 handling
+
+5. IMAGE UPLOADS
+   ✓ File validation (size, extension, MIME)
+   ✓ Unique filename generation (random hex)
+   ✓ Auto directory creation
+   ✓ 5MB file size limit
+   ✓ Supported formats: jpg, jpeg, png, gif, webp
+
+================================================================================
+INSTALLATION CHECKLIST
+================================================================================
+
+[ ] 1. Upload all files to Hostinger
+[ ] 2. Create MySQL database with provided schema
+[ ] 3. Edit config.php with correct DB credentials
+[ ] 4. Ensure uploads/ and logs/ directories have write permissions
+[ ] 5. Run setup.php to test connection and create directories
+[ ] 6. Test homepage: /vitrine/
+[ ] 7. Test login: /vitrine/login (use test user credentials)
+[ ] 8. Test product listing: /vitrine/produtos
+[ ] 9. Delete setup.php from production
+[ ] 10. Review error logs if issues occur
+
+================================================================================
+CRITICAL NOTES
+================================================================================
+
+• Database column 'nome' NOT 'name' - ALL code uses EXACT column names
+• Order table uses 'valor_total' NOT 'total'
+• Plataforma_configs is a SINGLE ROW table (not key-value pairs)
+• All POST handlers MUST run BEFORE including header.php
+• Cart persists in $_SESSION across page loads
+• Use redirect() function (not raw header() calls)
+• All output must use e() function for HTML escaping
+• CEP lookup proxies viacep.com.br (requires internet)
+• Flash messages auto-dismiss after 5 seconds
+
+================================================================================
+VERSION INFORMATION
+================================================================================
+
+Vitrine Online v1.0.0
+Created: 2026-03-27
+PHP Required: 8.3+
+MySQL Required: 5.7+
+Hosting: Hostinger Shared Hosting
+Framework: None (Pure PHP)
+UI Framework: Bootstrap 5.3.3
+Icons: Bootstrap Icons 1.11.3
+Font: Google Fonts Inter
+
+================================================================================
